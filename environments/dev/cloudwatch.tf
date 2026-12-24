@@ -28,13 +28,12 @@ module "cloudwatch_metric-alarm" {
   treat_missing_data = "notBreaching"
 
   dimensions = {
-    InstanceId = module.signoz.id
+    InstanceId = module.ubuntu-ec2.id
     path       = "/"
     fstype     = "ext4"
   }
   alarm_actions = [
-    module.ec2-volume-lambda.lambda_function_arn,
-    module.disk-alarm-email-lambda.lambda_function_arn,
+    module.ec2-volume-lambda.lambda_function_arn
   ]
 }
 

@@ -19,9 +19,6 @@ module "delete-lambda" {
 
   cloudwatch_logs_skip_destroy = true
   trigger_on_package_timestamp = false
-  environment_variables = {
-    SLACK_TOKEN = var.slack_token
-  }
 
   tags = {
     Name = "Delete"

@@ -240,11 +240,222 @@ module "developer_group" {
     AmazonS3ReadOnlyAccess = "arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess",
     CloudWatchLogsReadOnlyAccess = "arn:aws:iam::aws:policy/CloudWatchLogsReadOnlyAccess",
     AppDevPolicy = module.app-dev-policy.arn
-    dev-iam-policy = module.dev-iam-policy.arn
-    BackendEngineerDevAccessPolicy = module.backend-engineer-dev-access-policy.arn
   }
 }
 
+module "app-prod-policy" {
+  source = "terraform-aws-modules/iam/aws//modules/iam-policy"
+  version = "6.2.1"
+
+  name        = "AppProdPolicy"
+
+  policy = <<-EOF
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "VisualEditor0",
+          "Effect": "Allow",
+          "Action": [
+            "cloudwatch:GenerateQuery",
+            "cloudwatch:GetMetricData",
+            "cloudwatch:GetTopologyMap",
+            "cloudwatch:ListMetrics",
+            "cloudwatch:GetServiceData",
+            "cloudwatch:DescribeAnomalyDetectors",
+            "cloudwatch:ListServices",
+            "cloudwatch:GetService",
+            "cloudwatch:DescribeAlarmHistory",
+            "cloudwatch:DescribeAlarmsForMetric",
+            "cloudwatch:ListDashboards",
+            "cloudwatch:ListTagsForResource",
+            "cloudwatch:GetMetricWidgetImage",
+            "cloudwatch:DescribeInsightRules",
+            "cloudwatch:BatchGetServiceLevelIndicatorReport",
+            "cloudwatch:BatchGetServiceLevelObjectiveBudgetReport",
+            "cloudwatch:GetDashboard",
+            "cloudwatch:GetInsightRuleReport",
+            "cloudwatch:GetMetricStatistics",
+            "cloudwatch:GetTopologyDiscoveryStatus",
+            "cloudwatch:ListManagedInsightRules",
+            "cloudwatch:ListServiceLevelObjectives",
+            "cloudwatch:ListMetricStreams",
+            "cloudwatch:GetServiceLevelObjective",
+            "cloudwatch:DescribeAlarms",
+            "cloudwatch:GetMetricStream"
+          ],
+          "Resource": "*"
+        },
+        {
+          "Sid": "VisualEditor1",
+          "Effect": "Allow",
+          "Action": [
+            "ecs:ListServicesByNamespace",
+            "ecs:GetTaskProtection",
+            "ecs:ListAttributes",
+            "ecs:ListServiceDeployments",
+            "ecs:DescribeTaskSets",
+            "ecs:DescribeTaskDefinition",
+            "ecs:DescribeClusters",
+            "ecs:ListServices",
+            "ecs:ListAccountSettings",
+            "ecs:DescribeCapacityProviders",
+            "ecs:ListTagsForResource",
+            "ecs:ListTasks",
+            "ecs:ListTaskDefinitionFamilies",
+            "ecs:DescribeServiceDeployments",
+            "ecs:DescribeServiceRevisions",
+            "ecs:DescribeServices",
+            "ecs:ListContainerInstances",
+            "ecs:DescribeContainerInstances",
+            "ecs:DescribeTasks",
+            "ecs:ListTaskDefinitions",
+            "ecs:ListClusters"
+          ],
+          "Resource": "*",
+          "Condition": {
+            "ForAnyValue:StringEquals": {
+              "aws:RequestedRegion": "us-east-2"
+            }
+          }
+        },
+        {
+          "Sid": "VisualEditor2",
+          "Effect": "Allow",
+          "Action": [
+            "logs:ListAnomalies",
+            "logs:ListTagsLogGroup",
+            "logs:GetDataProtectionPolicy",
+            "logs:GetLogRecord",
+            "logs:DescribeLogStreams",
+            "logs:DescribeSubscriptionFilters",
+            "logs:StartQuery",
+            "logs:DescribeMetricFilters",
+            "logs:GetDeliveryDestination",
+            "logs:GetLogDelivery",
+            "logs:ListLogDeliveries",
+            "logs:StartLiveTail",
+            "logs:StopLiveTail",
+            "logs:GetLogEvents",
+            "logs:FilterLogEvents",
+            "logs:DescribeQueryDefinitions",
+            "logs:DescribeResourcePolicies",
+            "logs:DescribeDestinations",
+            "logs:DescribeQueries",
+            "logs:GetDelivery",
+            "logs:DescribeLogGroups",
+            "logs:ListLogGroupsForEntity",
+            "logs:ListLogAnomalyDetectors",
+            "logs:DescribeAccountPolicies",
+            "logs:Unmask",
+            "logs:GetDeliveryDestinationPolicy",
+            "logs:DescribeDeliverySources",
+            "logs:StopQuery",
+            "logs:TestMetricFilter",
+            "logs:GetLogAnomalyDetector",
+            "logs:ListTagsForResource",
+            "logs:DescribeDeliveryDestinations",
+            "logs:DescribeExportTasks",
+            "logs:GetDeliverySource",
+            "logs:GetQueryResults",
+            "logs:DescribeConfigurationTemplates",
+            "logs:DescribeDeliveries",
+            "logs:GetLogGroupFields",
+            "logs:ListEntitiesForLogGroup"
+          ],
+          "Resource": "*",
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-2"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Resource": [
+            "*"
+          ],
+          "Action": [
+            "sns:*"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-2"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": [
+            "sqs:*"
+          ],
+          "Resource": [
+            "*"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-2"
+            }
+          }
+        },
+        {
+          "Effect": "Allow",
+          "Action": [
+            "secretsmanager:ListSecrets",
+            "secretsmanager:DescribeSecret",
+            "secretsmanager:GetSecretValue",
+            "secretsmanager:PutSecretValue",
+            "secretsmanager:UpdateSecret"
+          ],
+          "Resource": [
+            "*"
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-2"
+            }
+          }
+        }
+      ]
+    }
+  EOF
+
+}
+
+module "app-s3-policy" {
+  source = "terraform-aws-modules/iam/aws//modules/iam-policy"
+  version = "6.2.1"
+
+  name        = "AppS3Policy"
+
+  policy = <<-EOF
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "VisualEditor0",
+          "Effect": "Allow",
+          "Action": [
+            "s3:PutObject",
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:DeleteObject"
+          ],
+          "Resource": [
+            "*"
+          ]
+        },
+        {
+          "Sid": "VisualEditor1",
+          "Effect": "Allow",
+          "Action": "s3:ListAllMyBuckets",
+          "Resource": "*"
+        }
+      ]
+    }
+  EOF
+
+}
 
 module "mfa-policy" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
@@ -485,7 +696,6 @@ module "ecsTaskExecutionRole" {
     AWSCodeDeployRoleForECS = "arn:aws:iam::aws:policy/AWSCodeDeployRoleForECS"
     CloudWatchFullAccess = "arn:aws:iam::aws:policy/CloudWatchFullAccess"
     SecretsManagerReadWrite = "arn:aws:iam::aws:policy/SecretsManagerReadWrite"
-    AppSQSPolicy = module.app-sqs-policy.arn
   }
 }
 
@@ -577,8 +787,33 @@ module "ecsInstanceRole" {
   policies = {
     AmazonSSMManagedInstanceCore = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
     CloudWatchAgentServerPolicy = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
-    SignozS3Policy = module.signoz-s3-policy.arn
   }
+}
+
+module "testLambda-role-tdismxmm" {
+  source  = "terraform-aws-modules/iam/aws//modules/iam-role"
+  version = "6.2.1"
+
+  name = "testLambda-role-tdismxmm"
+  create_instance_profile = true
+  use_name_prefix = false
+  description = ""
+
+  trust_policy_permissions = {
+    TrustRoleAndServiceToAssume = {
+      principals = [{
+        type = "Service"
+        identifiers = [
+          "lambda.amazonaws.com",
+        ]
+      }]
+      actions = [
+        "sts:AssumeRole"
+      ]
+    }
+  }
+
+  policies = {}
 }
 
 data "aws_iam_role" "ecsInstanceRole" {

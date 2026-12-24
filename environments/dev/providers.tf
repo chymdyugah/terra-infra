@@ -1,11 +1,6 @@
 terraform {
-  backend "s3" {
-    bucket       = "chymdy-terraform-state-bucket"
-    key          = "global/terraform.tfstate"
-    region       = "us-west-1"
-    use_lockfile = true
-    # dynamodb_table = "terraform-locks"
-    encrypt = true
+  backend "local" {
+    path          = "terraform.tfstate"
 
   }
 

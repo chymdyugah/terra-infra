@@ -37,11 +37,11 @@ module "be_service" {
       memoryReservation: 3072,
       essential = true
       environment = []
-      image     = "${module.ecr_chymdy_notifications.repository_url}:7d0afe7706a0fcd7f0fb6a25c36218418478d297"
+      image     = "${module.ecr_app_be.repository_url}:latest"
       logConfiguration = {
         logDriver = "awslogs"
         options   = {
-          awslogs-group         = "/ecs/chymdy-notifications"
+          awslogs-group         = "/ecs/be-service"
           awslogs-region        = "us-east-1"
           awslogs-stream-prefix = "ecs"
           awslogs-create-group  = "true"
@@ -75,9 +75,7 @@ module "be_service" {
   family = "be-service"
   force_delete = true
   health_check_grace_period_seconds = 300
-  iam_role_arn = module.iam_infra.ecs_task_role_arn
   ignore_task_definition_changes = true
-  infrastructure_iam_role_arn = module.iam_infra.ecs_task_role_arn
   memory = 3072
   name = "be-service"
   scheduling_strategy = "REPLICA"
