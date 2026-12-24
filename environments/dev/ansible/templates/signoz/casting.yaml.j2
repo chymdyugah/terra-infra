@@ -1,0 +1,74 @@
+apiVersion: v1alpha1
+kind: Installation
+metadata:
+  name: signoz
+spec:
+  deployment:
+    flavor: compose
+    mode: docker
+  metastore:
+    kind: sqlite
+  telemetrykeeper:
+    kind: zookeeper
+  telemetrystore:
+    spec:
+      config:
+        data:
+          config-0-0.yaml: |
+            macros:
+              replica: {{ signoz_clickhouse_replica | to_json }}
+              shard: {{ signoz_clickhouse_shard | to_json }}
+            background_pool_size: {{ signoz_clickhouse_background_pool_size }}
+            background_merges_mutations_concurrency_ratio: {{ signoz_clickhouse_background_merges_mutations_concurrency_ratio }}
+            merges_mutations_memory_usage_to_ram_ratio: {{ signoz_clickhouse_merges_mutations_memory_usage_to_ram_ratio }}
+            merge_tree:
+              max_bytes_to_merge_at_max_space_in_pool: {{ signoz_clickhouse_max_bytes_to_merge_at_max_space_in_pool }}
+              number_of_free_entries_in_pool_to_lower_max_size_of_merge: 2
+              number_of_free_entries_in_pool_to_execute_mutation: 2
+              number_of_free_entries_in_pool_to_execute_optimize_entire_partition: 2
+            system_logs:
+              trace_log:
+                database: system
+                table: trace_log
+                partition_by: toYYYYMM(event_time)
+                flush_interval_milliseconds: 7500
+                ttl: event_time + INTERVAL 30 DAY
+              processors_profile_log:
+                database: system
+                table: processors_profile_log
+                partition_by: toYYYYMM(event_time)
+                flush_interval_milliseconds: 7500
+                ttl: event_time + INTERVAL 30 DAY
+              query_log:
+                database: system
+                table: query_log
+                partition_by: toYYYYMM(event_time)
+                flush_interval_milliseconds: 7500
+                ttl: event_time + INTERVAL 30 DAY
+              metric_log:
+                database: system
+                table: metric_log
+                partition_by: toYYYYMM(event_time)
+                flush_interval_milliseconds: 7500
+                ttl: event_time + INTERVAL 30 DAY
+              part_log:
+                database: system
+                table: part_log
+                partition_by: toYYYYMM(event_time)
+                flush_interval_milliseconds: 7500
+                ttl: event_time + INTERVAL 30 DAY
+  patches:
+    - target: deployment/compose.yaml
+      operations:
+        - op: replace
+          path: /volumes/signoz-telemetrykeeper-0-data/name
+          value: {{ signoz_zookeeper_volume | to_json }}
+        - op: replace
+          path: /volumes/signoz-telemetrystore-0-0-data/name
+          value: {{ signoz_clickhouse_volume | to_json }}
+        - op: replace
+          path: /volumes/signoz-metastore-sqlite-0-data/name
+          value: {{ signoz_sqlite_volume | to_json }}
+        - op: add
+          path: /services/signoz-telemetrykeeper-zookeeper-0/user
+          value: root

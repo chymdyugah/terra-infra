@@ -1,0 +1,10 @@
+- name: Install Python
+  ansible.builtin.apt:
+    name: python3
+    state: present
+    update_cache: true
+
+- name: Verify Python installation
+  ansible.builtin.command: python3 --version
+  register: python_version
+  changed_when: false

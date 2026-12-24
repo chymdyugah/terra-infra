@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: oracle
+  namespace: chymdy-dev
+  labels:
+    app.kubernetes.io/name: oracle
+spec:
+  selector:
+    app.kubernetes.io/name: oracle
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+

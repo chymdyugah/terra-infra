@@ -1,0 +1,10 @@
+---
+- name: Setup Runners using Ansible roles
+  hosts: runners
+  become: true
+  roles:
+    - install-docker
+    - install-docker-compose
+    - install-curl
+    - install-python
+    - install-runner-packages

@@ -1,0 +1,25 @@
+plugin: amazon.aws.aws_ec2
+regions:
+  - us-east-1
+filters:
+  instance-state-name: running
+  tag:Name:
+    - signoz
+    - n8n
+    - dockploy
+hostnames:
+  - instance-id
+compose:
+  ansible_host: instance_id
+  ansible_connection: "'amazon.aws.aws_ssm'"
+  ansible_aws_ssm_bucket_name: "'chymdy-ansible-ssm-851725227454-dev'"
+  ansible_aws_ssm_bucket_sse_mode: "'AES256'"
+  ansible_aws_ssm_instance_id: instance_id
+  ansible_aws_ssm_region: "'us-east-1'"
+  ansible_python_interpreter: "'/usr/bin/python3'"
+groups:
+  signoz: (tags.Name | default('')) == 'signoz'
+  n8n: (tags.Name | default('')) == 'n8n'
+  metabase: (tags.Name | default('')) == 'metabase'
+  test: (tags.Name | default('')) == 'nsano-test'
+  runners: (tags.Name | default('')) is match('^runner[0-9]+$')

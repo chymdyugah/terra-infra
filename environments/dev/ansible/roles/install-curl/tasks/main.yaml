@@ -1,0 +1,10 @@
+- name: Install curl
+  ansible.builtin.apt:
+    name: curl
+    state: present
+    update_cache: true
+
+- name: Verify curl installation
+  ansible.builtin.command: curl --version
+  register: curl_version
+  changed_when: false

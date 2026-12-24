@@ -1,0 +1,8 @@
+---
+- hosts: test
+  tasks:
+    - name: Execute shell commands
+      shell: "uname"
+      register: uname_output
+    - debug:
+        msg: "Executed uname on {{ inventory_hostname }} and got : {{ uname_output.stdout }}"

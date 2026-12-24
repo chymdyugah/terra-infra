@@ -1,0 +1,327 @@
+---
+- name: Update the dev SigNoz Foundry deployment
+  hosts: signoz
+  become: true
+  gather_facts: false
+
+  vars:
+    signoz_foundry_root: /home/ubuntu/signoz-foundry
+    signoz_casting_file: "{{ signoz_foundry_root }}/casting.yaml"
+    signoz_compose_file: "{{ signoz_foundry_root }}/pours/deployment/compose.yaml"
+    signoz_foundryctl: /usr/local/bin/foundryctl
+    signoz_update_history_root: "{{ signoz_foundry_root }}/update-history"
+
+    # Keep these values aligned with the migration playbook. They are required
+    # to render templates/signoz/casting.yaml.j2 as the update source of truth.
+    signoz_clickhouse_replica: "example01-01-1"
+    signoz_clickhouse_shard: "01"
+    signoz_clickhouse_background_pool_size: 4
+    signoz_clickhouse_background_merges_mutations_concurrency_ratio: 1
+    signoz_clickhouse_merges_mutations_memory_usage_to_ram_ratio: 0.25
+    signoz_clickhouse_max_bytes_to_merge_at_max_space_in_pool: 4294967296
+    signoz_zookeeper_volume: signoz-zookeeper-1
+    signoz_clickhouse_volume: signoz-clickhouse
+    signoz_sqlite_volume: signoz-sqlite
+
+    # The default run regenerates manifests and reports the candidate images
+    # without changing running containers. Set true after reviewing the release
+    # notes and candidate manifests.
+    signoz_update_apply: false
+
+  pre_tasks:
+    - name: Validate casting inputs
+      ansible.builtin.assert:
+        that:
+          - signoz_clickhouse_replica | length > 0
+          - signoz_clickhouse_shard | length > 0
+          - signoz_clickhouse_background_pool_size | int >= 2
+          - signoz_clickhouse_background_merges_mutations_concurrency_ratio | int >= 1
+          - signoz_clickhouse_merges_mutations_memory_usage_to_ram_ratio | float > 0
+          - signoz_clickhouse_merges_mutations_memory_usage_to_ram_ratio | float <= 1
+          - signoz_clickhouse_max_bytes_to_merge_at_max_space_in_pool | int > 0
+          - signoz_zookeeper_volume | length > 0
+          - signoz_clickhouse_volume | length > 0
+          - signoz_sqlite_volume | length > 0
+        fail_msg: >-
+          Supply the existing ClickHouse macros and legacy volume names before
+          updating SigNoZ.
+
+    - name: Check the existing Foundry files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ signoz_foundryctl }}"
+        - "{{ signoz_casting_file }}"
+        - "{{ signoz_compose_file }}"
+      register: signoz_update_required_files
+
+    - name: Require an existing Foundry deployment
+      ansible.builtin.assert:
+        that:
+          - signoz_update_required_files.results | map(attribute='stat.exists') | min
+        fail_msg: >-
+          The Foundry executable, casting, or generated Compose file is missing.
+          Run the migration playbook before using this update playbook.
+
+    - name: Verify foundryctl
+      ansible.builtin.command:
+        argv:
+          - "{{ signoz_foundryctl }}"
+          - --help
+      changed_when: false
+
+  tasks:
+    - name: Create an update timestamp
+      ansible.builtin.command:
+        argv:
+          - date
+          - -u
+          - +%Y%m%dT%H%M%SZ
+      register: signoz_update_timestamp
+      changed_when: false
+
+    - name: Set the update snapshot directory
+      ansible.builtin.set_fact:
+        signoz_update_snapshot_dir: >-
+          {{ signoz_update_history_root }}/{{ signoz_update_timestamp.stdout }}
+
+    - name: Create the update snapshot directory
+      ansible.builtin.file:
+        path: "{{ signoz_update_snapshot_dir }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0750"
+
+    - name: Save the current casting
+      ansible.builtin.copy:
+        src: "{{ signoz_casting_file }}"
+        dest: "{{ signoz_update_snapshot_dir }}/casting.yaml"
+        remote_src: true
+        owner: ubuntu
+        group: ubuntu
+        mode: "0640"
+
+    - name: Save the current Compose manifest
+      ansible.builtin.copy:
+        src: "{{ signoz_compose_file }}"
+        dest: "{{ signoz_update_snapshot_dir }}/compose.yaml"
+        remote_src: true
+        owner: ubuntu
+        group: ubuntu
+        mode: "0640"
+
+    - name: Find the currently running Foundry containers
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --file
+          - "{{ signoz_compose_file }}"
+          - ps
+          - --quiet
+      register: signoz_running_container_ids
+      changed_when: false
+
+    - name: Require a running Foundry deployment
+      ansible.builtin.assert:
+        that:
+          - signoz_running_container_ids.stdout_lines | length > 0
+        fail_msg: "No running containers were found for {{ signoz_compose_file }}."
+
+    - name: Inspect the current containers and image IDs
+      ansible.builtin.command:
+        argv: "{{ ['docker', 'inspect'] + signoz_running_container_ids.stdout_lines }}"
+      register: signoz_current_container_inspect
+      changed_when: false
+
+    - name: Save current container and image metadata
+      ansible.builtin.copy:
+        content: "{{ signoz_current_container_inspect.stdout }}\n"
+        dest: "{{ signoz_update_snapshot_dir }}/containers.json"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0640"
+
+    - name: Render the repository casting
+      ansible.builtin.template:
+        src: ../templates/signoz/casting.yaml.j2
+        dest: "{{ signoz_casting_file }}"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0640"
+
+    - name: Regenerate candidate manifests
+      ansible.builtin.command:
+        argv:
+          - "{{ signoz_foundryctl }}"
+          - forge
+          - --file
+          - "{{ signoz_casting_file }}"
+          - --pours
+          - "{{ signoz_foundry_root }}/pours"
+          - --no-updater
+      become_user: ubuntu
+      register: signoz_update_forge
+      changed_when: true
+      args:
+        chdir: "{{ signoz_foundry_root }}"
+
+    - name: List candidate container images
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --file
+          - "{{ signoz_compose_file }}"
+          - config
+          - --images
+      register: signoz_candidate_images
+      changed_when: false
+
+    - name: Save candidate image list
+      ansible.builtin.copy:
+        content: "{{ signoz_candidate_images.stdout }}\n"
+        dest: "{{ signoz_update_snapshot_dir }}/candidate-images.txt"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0640"
+
+    - name: Report update preview
+      ansible.builtin.debug:
+        msg:
+          - "Candidate images: {{ signoz_candidate_images.stdout_lines }}"
+          - "Snapshot: {{ signoz_update_snapshot_dir }}"
+          - "Re-run with -e signoz_update_apply=true to apply the update."
+      when: not signoz_update_apply | bool
+
+    - name: Apply the SigNoz update
+      when: signoz_update_apply | bool
+      block:
+        - name: Pull candidate container images
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - --file
+              - "{{ signoz_compose_file }}"
+              - pull
+          register: signoz_update_pull
+          changed_when: true
+
+        - name: Cast the update and run SigNoz migrations
+          ansible.builtin.command:
+            argv:
+              - "{{ signoz_foundryctl }}"
+              - cast
+              - --file
+              - "{{ signoz_casting_file }}"
+              - --pours
+              - "{{ signoz_foundry_root }}/pours"
+              - --no-updater
+          become_user: ubuntu
+          register: signoz_update_cast
+          changed_when: true
+          args:
+            chdir: "{{ signoz_foundry_root }}"
+
+        - name: Recreate services to load updated images and configuration
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - --file
+              - "{{ signoz_compose_file }}"
+              - up
+              - --detach
+              - --force-recreate
+              - --remove-orphans
+          register: signoz_update_recreate
+          changed_when: true
+
+        - name: Wait for the SigNoz UI
+          ansible.builtin.wait_for:
+            host: 127.0.0.1
+            port: 8080
+            timeout: 300
+
+        - name: Wait for OTLP gRPC ingestion
+          ansible.builtin.wait_for:
+            host: 127.0.0.1
+            port: 4317
+            timeout: 300
+
+        - name: Wait for OTLP HTTP ingestion
+          ansible.builtin.wait_for:
+            host: 127.0.0.1
+            port: 4318
+            timeout: 300
+
+        - name: Read effective ClickHouse merge limits
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - signoz-telemetrystore-clickhouse-0-0
+              - clickhouse-client
+              - --query
+              - >-
+                SELECT concat(name, '=', value)
+                FROM system.server_settings
+                WHERE name IN
+                ('background_pool_size',
+                 'background_merges_mutations_concurrency_ratio',
+                 'merges_mutations_memory_usage_to_ram_ratio')
+                UNION ALL
+                SELECT concat(name, '=', value)
+                FROM system.merge_tree_settings
+                WHERE name = 'max_bytes_to_merge_at_max_space_in_pool'
+                ORDER BY 1
+          register: signoz_effective_clickhouse_merge_limits
+          changed_when: false
+
+        - name: Verify effective ClickHouse merge limits
+          ansible.builtin.assert:
+            that:
+              - >-
+                'background_pool_size=' ~
+                (signoz_clickhouse_background_pool_size | string)
+                in signoz_effective_clickhouse_merge_limits.stdout_lines
+              - >-
+                'background_merges_mutations_concurrency_ratio=' ~
+                (signoz_clickhouse_background_merges_mutations_concurrency_ratio | string)
+                in signoz_effective_clickhouse_merge_limits.stdout_lines
+              - >-
+                'merges_mutations_memory_usage_to_ram_ratio=' ~
+                (signoz_clickhouse_merges_mutations_memory_usage_to_ram_ratio | string)
+                in signoz_effective_clickhouse_merge_limits.stdout_lines
+              - >-
+                'max_bytes_to_merge_at_max_space_in_pool=' ~
+                (signoz_clickhouse_max_bytes_to_merge_at_max_space_in_pool | string)
+                in signoz_effective_clickhouse_merge_limits.stdout_lines
+            fail_msg: >-
+              ClickHouse did not load the requested background merge limits:
+              {{ signoz_effective_clickhouse_merge_limits.stdout_lines }}
+
+        - name: Show updated service status
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - --file
+              - "{{ signoz_compose_file }}"
+              - ps
+          register: signoz_updated_services
+          changed_when: false
+
+        - name: Report successful update
+          ansible.builtin.debug:
+            var: signoz_updated_services.stdout_lines
+
+      rescue:
+        - name: Report update failure and retained snapshot
+          ansible.builtin.fail:
+            msg: >-
+              The SigNoz update failed. Existing Docker volumes were not
+              deleted. Current pre-update metadata and manifests are stored in
+              {{ signoz_update_snapshot_dir }}.

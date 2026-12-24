@@ -1,0 +1,14 @@
+*.tfvars
+.vscode/
+.terraform/
+*.tfstate
+*.tfstate.backup
+crash.log
+builds/
+.DS_Store
+.venv/
+build/
+*.pkg
+*.spec
+dist/
+.env

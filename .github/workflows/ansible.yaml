@@ -1,0 +1,153 @@
+name: Ansible
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment containing the target instances
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+      playbook:
+        description: Playbook filename from the selected environment's ansible/playbooks directory
+        required: true
+        default: ping.yaml
+        type: string
+      check_mode:
+        description: Run with --check and --diff without applying changes
+        required: true
+        default: true
+        type: boolean
+      extra_vars_json:
+        description: Non-secret Ansible extra variables as a JSON object
+        required: true
+        default: "{}"
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ansible-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  run-playbook:
+    name: ${{ inputs.environment }} / ${{ inputs.playbook }}
+    runs-on: spot-runner
+    timeout-minutes: 120
+    environment:
+      name: ${{ inputs.environment == 'prod' && 'production' || 'dev' }}
+    defaults:
+      run:
+        working-directory: environments/${{ inputs.environment }}/ansible
+    env:
+      ANSIBLE_FORCE_COLOR: "true"
+      ANSIBLE_SSM_BUCKET: ${{ inputs.environment == 'prod' && 'chymdy-ansible-ssm-851725227454-prod' || 'chymdy-ansible-ssm-851725227454-dev' }}
+      AWS_REGION: ${{ inputs.environment == 'prod' && 'us-east-2' || 'us-east-1' }}
+      CHECK_MODE: ${{ inputs.check_mode }}
+      EXTRA_VARS_JSON: ${{ inputs.extra_vars_json }}
+      PLAYBOOK_INPUT: ${{ inputs.playbook }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate workflow inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$PLAYBOOK_INPUT" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml$ ]]; then
+            echo "Playbook must be a .yml or .yaml filename without a path." >&2
+            exit 1
+          fi
+
+          if [[ ! -f "playbooks/$PLAYBOOK_INPUT" ]]; then
+            echo "playbooks/$PLAYBOOK_INPUT does not exist for the selected environment." >&2
+            exit 1
+          fi
+
+          printf '%s' "$EXTRA_VARS_JSON" |
+            jq -e 'if type == "object" then . else error("expected a JSON object") end' \
+              >"$RUNNER_TEMP/ansible-extra-vars.json"
+          chmod 600 "$RUNNER_TEMP/ansible-extra-vars.json"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::851725227454:role/GithubActionsOIDCRole
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: ansible-${{ inputs.environment }}-${{ github.run_id }}
+
+      - name: Install Ansible and AWS dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m pip install --disable-pip-version-check \
+            "ansible-core>=2.17,<2.21" \
+            "boto3>=1.35,<2" \
+            "botocore>=1.35,<2"
+          ansible-galaxy collection install amazon.aws:==11.4.0
+
+          curl --fail --show-error --location \
+            https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb \
+            --output "$RUNNER_TEMP/session-manager-plugin.deb"
+          sudo dpkg --install "$RUNNER_TEMP/session-manager-plugin.deb"
+
+          ansible --version
+          session-manager-plugin --version
+
+      - name: Show SSM-managed targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3api head-bucket --bucket "$ANSIBLE_SSM_BUCKET"
+          aws ssm describe-instance-information \
+            --query 'InstanceInformationList[].{InstanceId:InstanceId,PingStatus:PingStatus,Platform:PlatformName}' \
+            --output table
+
+      - name: Show selected inventory
+        shell: bash
+        run: ansible-inventory --inventory inventory/ssm.aws_ec2.yaml --graph
+
+      - name: Validate selected playbook targets
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          host_listing="$(
+            ANSIBLE_FORCE_COLOR=false ansible-playbook \
+              --inventory inventory/ssm.aws_ec2.yaml \
+              "playbooks/$PLAYBOOK_INPUT" \
+              --extra-vars "@$RUNNER_TEMP/ansible-extra-vars.json" \
+              --list-hosts
+          )"
+          printf '%s\n' "$host_listing"
+
+          if ! grep -Eq 'hosts \([1-9][0-9]*\):' <<<"$host_listing"; then
+            echo "The selected playbook does not match any discovered EC2 targets." >&2
+            exit 1
+          fi
+      
+      - name: Run playbook
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          arguments=(
+            --inventory inventory/ssm.aws_ec2.yaml
+            "playbooks/$PLAYBOOK_INPUT"
+            --extra-vars "@$RUNNER_TEMP/ansible-extra-vars.json"
+          )
+
+          if [[ "$CHECK_MODE" == "true" ]]; then
+            arguments+=(--check --diff)
+          fi
+
+          ansible-playbook "${arguments[@]}"

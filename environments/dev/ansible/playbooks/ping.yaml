@@ -1,0 +1,7 @@
+---
+- hosts: all
+  tasks:
+    - name: Ping all hosts
+      action: ping
+    - debug:
+        msg: "Host {{ inventory_hostname }} is reachable"

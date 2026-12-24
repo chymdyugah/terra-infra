@@ -1,0 +1,3 @@
+# Default variables for letsencrypt role
+letsencrypt_domain: ""
+letsencrypt_email: ""
