@@ -1,5 +1,0 @@
-- name: Install Docker
-  ansible.builtin.apt:
-    name: docker.io
-    state: present
-    update_cache: true

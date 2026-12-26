@@ -1,4 +1,0 @@
-[all]
-signoz ansible_host=35.168.102.142
-n8n    ansible_host=54.87.200.252
-
