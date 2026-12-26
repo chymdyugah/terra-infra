@@ -11,36 +11,36 @@ resource "aws_ecs_cluster" "devClusterr" {
 }
 
 module "be_service" {
-  source  = "../../modules/terraform-aws-ecs-6.8.0/modules/service"
+  source = "../../modules/terraform-aws-ecs-6.8.0/modules/service"
   # version = "6.8.0"
   providers = {
     aws = aws.use1
   }
 
-  create_security_group = false
-  create_iam_role = false
+  create_security_group          = false
+  create_iam_role                = false
   create_infrastructure_iam_role = false
-  create_task_exec_iam_role = false
-  create_task_exec_policy = false
-  create_tasks_iam_role = false
+  create_task_exec_iam_role      = false
+  create_task_exec_policy        = false
+  create_tasks_iam_role          = false
 
-  assign_public_ip = true
-  autoscaling_policies = {}
+  assign_public_ip              = true
+  autoscaling_policies          = {}
   availability_zone_rebalancing = "ENABLED"
-  cluster_arn = aws_ecs_cluster.devClusterr.arn
+  cluster_arn                   = aws_ecs_cluster.devClusterr.arn
   container_definitions = {
     notification = {
-      cloudwatch_log_group_name = "/ecs/be-service"
+      cloudwatch_log_group_name              = "/ecs/be-service"
       cloudwatch_log_group_retention_in_days = 365
-      cpu = 1536
-      memory = 3584
-      memoryReservation: 3072,
-      essential = true
+      cpu                                    = 1536
+      memory                                 = 3584
+      memoryReservation : 3072,
+      essential   = true
       environment = []
-      image     = "${module.ecr_app_be.repository_url}:latest"
+      image       = "${module.ecr_app_be.repository_url}:latest"
       logConfiguration = {
         logDriver = "awslogs"
-        options   = {
+        options = {
           awslogs-group         = "/ecs/be-service"
           awslogs-region        = "us-east-1"
           awslogs-stream-prefix = "ecs"
@@ -50,7 +50,7 @@ module "be_service" {
 
         }
       }
-      name      = "be-container"
+      name = "be-container"
       portMappings = [
         {
           appProtocol   = "http"
@@ -61,31 +61,31 @@ module "be_service" {
         }
       ]
       readonlyRootFilesystem = false
-      systemControls = []
-      user = "root"
-      volumesFrom = []
+      systemControls         = []
+      user                   = "root"
+      volumesFrom            = []
     }
   }
-  cpu    = 1024
+  cpu                                = 1024
   deployment_minimum_healthy_percent = 100
-  desired_count = 1
-  enable_autoscaling = false
-  enable_execute_command = true
-  enable_fault_injection = false
-  family = "be-service"
-  force_delete = true
-  health_check_grace_period_seconds = 300
-  ignore_task_definition_changes = true
-  memory = 3072
-  name = "be-service"
-  scheduling_strategy = "REPLICA"
-  security_group_ids = [module.chymdy-webflow-sg.security_group_id]
-  subnet_ids = module.dev-network.private_subnets
-  task_exec_iam_role_arn = module.ecsTaskExecutionRole.arn
-  tasks_iam_role_arn = module.ecsTaskExecutionRole.arn
+  desired_count                      = 1
+  enable_autoscaling                 = false
+  enable_execute_command             = true
+  enable_fault_injection             = false
+  family                             = "be-service"
+  force_delete                       = true
+  health_check_grace_period_seconds  = 300
+  ignore_task_definition_changes     = true
+  memory                             = 3072
+  name                               = "be-service"
+  scheduling_strategy                = "REPLICA"
+  security_group_ids                 = [module.chymdy-webflow-sg.security_group_id]
+  subnet_ids                         = module.dev-network.private_subnets
+  task_exec_iam_role_arn             = module.ecsTaskExecutionRole.arn
+  tasks_iam_role_arn                 = module.ecsTaskExecutionRole.arn
 
   deployment_circuit_breaker = {
-    enable = true
+    enable   = true
     rollback = true
   }
 

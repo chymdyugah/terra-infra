@@ -1,5 +1,5 @@
 module "status-website" {
-  source = "terraform-aws-modules/cloudfront/aws"
+  source  = "terraform-aws-modules/cloudfront/aws"
   version = "5.0.1"
 
   aliases = ["dev-status.chymdy.one"]
@@ -11,8 +11,8 @@ module "status-website" {
   wait_for_deployment = true
 
   create_monitoring_subscription = false
-  create_origin_access_control = true
-  create_origin_access_identity = false
+  create_origin_access_control   = true
+  create_origin_access_identity  = false
 
   origin_access_control = {
     "chymdy-status.s3.us-east-1.amazonaws.com" = {
@@ -26,16 +26,16 @@ module "status-website" {
 
   origin = {
     "chymdy-status.s3.us-east-1.amazonaws.com" = {
-      domain_name = "chymdy-status.s3.us-east-1.amazonaws.com"
+      domain_name              = "chymdy-status.s3.us-east-1.amazonaws.com"
       origin_access_control_id = "E23L8RN9T86Q67"
     }
   }
 
   default_cache_behavior = {
-    target_origin_id           = "chymdy-status.s3.us-east-1.amazonaws.com"
-    viewer_protocol_policy     = "redirect-to-https"
-    cache_policy_id          = "658327ea-f89d-4fab-a63d-7e88639e58f6"
-    use_forwarded_values       = false
+    target_origin_id       = "chymdy-status.s3.us-east-1.amazonaws.com"
+    viewer_protocol_policy = "redirect-to-https"
+    cache_policy_id        = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+    use_forwarded_values   = false
 
     allowed_methods = ["GET", "HEAD"]
     cached_methods  = ["GET", "HEAD"]

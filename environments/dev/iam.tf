@@ -5,10 +5,10 @@ module "chymdy-devops-user" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-user"
   version = "6.2.1"
 
-  name = "Chymdy-DevOps"
-  create_access_key = false
+  name                 = "Chymdy-DevOps"
+  create_access_key    = false
   create_login_profile = true
-  
+
   tags = {
     "AKIA4MTWHSW7G6SDNCIY" = "pipelines"
     "AKIA4MTWHSW7O4TGCISQ" = "local"
@@ -19,10 +19,10 @@ module "chymdy-devops-user" {
 
 
 module "app-dev-policy" {
-  source = "terraform-aws-modules/iam/aws//modules/iam-policy"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name        = "AppDevPolicy"
+  name = "AppDevPolicy"
 
   policy = <<-EOF
     {
@@ -122,10 +122,10 @@ module "app-dev-policy" {
 }
 
 module "dev-iam-policy" {
-  source = "terraform-aws-modules/iam/aws//modules/iam-policy"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name        = "dev-iam-policy"
+  name = "dev-iam-policy"
 
   policy = <<-EOF
     {
@@ -232,22 +232,22 @@ module "developer_group" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-group"
   version = "6.2.1"
 
-  name = "Developer"
-  users = []
+  name                               = "Developer"
+  users                              = []
   enable_self_management_permissions = false
 
   policies = {
-    AmazonS3ReadOnlyAccess = "arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess",
+    AmazonS3ReadOnlyAccess       = "arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess",
     CloudWatchLogsReadOnlyAccess = "arn:aws:iam::aws:policy/CloudWatchLogsReadOnlyAccess",
-    AppDevPolicy = module.app-dev-policy.arn
+    AppDevPolicy                 = module.app-dev-policy.arn
   }
 }
 
 module "app-prod-policy" {
-  source = "terraform-aws-modules/iam/aws//modules/iam-policy"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name        = "AppProdPolicy"
+  name = "AppProdPolicy"
 
   policy = <<-EOF
     {
@@ -423,10 +423,10 @@ module "app-prod-policy" {
 }
 
 module "app-s3-policy" {
-  source = "terraform-aws-modules/iam/aws//modules/iam-policy"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name        = "AppS3Policy"
+  name = "AppS3Policy"
 
   policy = <<-EOF
     {
@@ -506,9 +506,9 @@ module "mfa-group" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-group"
   version = "6.2.1"
 
-  name = "MFAGroup"
+  name                               = "MFAGroup"
   enable_self_management_permissions = false
-  enable_mfa_enforcement = false
+  enable_mfa_enforcement             = false
 
   users = []
 
@@ -521,9 +521,9 @@ module "admin-group" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-group"
   version = "6.2.1"
 
-  name = "Admin"
+  name                               = "Admin"
   enable_self_management_permissions = false
-  enable_mfa_enforcement = false
+  enable_mfa_enforcement             = false
 
   users = [
     "Chymdy-DevOps",
@@ -552,7 +552,7 @@ module "lambda-ecs-policy" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name = "LambdaECSPolicy"
+  name   = "LambdaECSPolicy"
   policy = <<-EOF
     {
       "Version": "2012-10-17",
@@ -575,7 +575,7 @@ module "lambda-sns-policy" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name = "LambdaSNSPolicy"
+  name   = "LambdaSNSPolicy"
   policy = <<-EOF
     {
       "Version": "2012-10-17",
@@ -598,7 +598,7 @@ module "lambda-ec2-policy" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name = "LambdaEC2Policy"
+  name   = "LambdaEC2Policy"
   policy = <<-EOF
     {
       "Version": "2012-10-17",
@@ -625,7 +625,7 @@ module "lambda-ec2-policy" {
 }
 
 module "github_oidc_provider" {
-  source = "terraform-aws-modules/iam/aws//modules/iam-oidc-provider"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-oidc-provider"
   version = "6.2.1"
 
   url = "https://token.actions.githubusercontent.com"
@@ -636,7 +636,7 @@ module "github_oidc_provider" {
 }
 
 module "github_oidc_role" {
-  source = "terraform-aws-modules/iam/aws//modules/iam-role"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-role"
   version = "6.2.1"
 
   enable_github_oidc = true
@@ -665,10 +665,10 @@ module "ecsTaskExecutionRole" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role"
   version = "6.2.1"
 
-  name = "ecsTaskExecutionRole"
+  name                    = "ecsTaskExecutionRole"
   create_instance_profile = true
-  use_name_prefix = false
-  description = "Allows EC2 instances to call AWS services on your behalf."
+  use_name_prefix         = false
+  description             = "Allows EC2 instances to call AWS services on your behalf."
 
   trust_policy_permissions = {
     TrustRoleAndServiceToAssume = {
@@ -687,24 +687,24 @@ module "ecsTaskExecutionRole" {
   }
 
   policies = {
-    AmazonECS_FullAccess       = "arn:aws:iam::aws:policy/AmazonECS_FullAccess"
+    AmazonECS_FullAccess                                                     = "arn:aws:iam::aws:policy/AmazonECS_FullAccess"
     AmazonECSInfrastructureRolePolicyForServiceConnectTransportLayerSecurity = "arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRolePolicyForServiceConnectTransportLayerSecurity"
-    AmazonECSInfrastructureRolePolicyForVolumes = "arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRolePolicyForVolumes"
-    AmazonECSTaskExecutionRolePolicy = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
-    AmazonSSMFullAccess = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
-    AppS3Policy = module.app-s3-policy.arn
-    AWSCodeDeployRoleForECS = "arn:aws:iam::aws:policy/AWSCodeDeployRoleForECS"
-    CloudWatchFullAccess = "arn:aws:iam::aws:policy/CloudWatchFullAccess"
-    SecretsManagerReadWrite = "arn:aws:iam::aws:policy/SecretsManagerReadWrite"
+    AmazonECSInfrastructureRolePolicyForVolumes                              = "arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRolePolicyForVolumes"
+    AmazonECSTaskExecutionRolePolicy                                         = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+    AmazonSSMFullAccess                                                      = "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
+    AppS3Policy                                                              = module.app-s3-policy.arn
+    AWSCodeDeployRoleForECS                                                  = "arn:aws:iam::aws:policy/AWSCodeDeployRoleForECS"
+    CloudWatchFullAccess                                                     = "arn:aws:iam::aws:policy/CloudWatchFullAccess"
+    SecretsManagerReadWrite                                                  = "arn:aws:iam::aws:policy/SecretsManagerReadWrite"
   }
 }
 
 module "signoz-volume-expansion-policy" {
-  source = "terraform-aws-modules/iam/aws//modules/iam-policy"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-policy"
   version = "6.2.1"
 
-  name        = "signoz-volume-expansion-policy"
-  path        = "/service-role/"
+  name = "signoz-volume-expansion-policy"
+  path = "/service-role/"
 
   policy = <<-EOF
     {
@@ -734,10 +734,10 @@ module "signoz-volume-expansion-role" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role"
   version = "6.2.1"
 
-  name = "signoz-volume-expansion"
+  name                    = "signoz-volume-expansion"
   create_instance_profile = false
-  use_name_prefix = false
-  description = "Allows SSM to expand EBS volumes for Signoz."
+  use_name_prefix         = false
+  description             = "Allows SSM to expand EBS volumes for Signoz."
 
   trust_policy_permissions = {
     TrustRoleAndServiceToAssume = {
@@ -762,10 +762,10 @@ module "ecsInstanceRole" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role"
   version = "6.2.1"
 
-  name = "ecsInstanceRole"
+  name                    = "ecsInstanceRole"
   create_instance_profile = true
-  use_name_prefix = false
-  description = "Allows EC2 instances to call AWS services on your behalf."
+  use_name_prefix         = false
+  description             = "Allows EC2 instances to call AWS services on your behalf."
 
   trust_policy_permissions = {
     TrustRoleAndServiceToAssume = {
@@ -786,7 +786,7 @@ module "ecsInstanceRole" {
 
   policies = {
     AmazonSSMManagedInstanceCore = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
-    CloudWatchAgentServerPolicy = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+    CloudWatchAgentServerPolicy  = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
   }
 }
 
@@ -794,10 +794,10 @@ module "testLambda-role-tdismxmm" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role"
   version = "6.2.1"
 
-  name = "testLambda-role-tdismxmm"
+  name                    = "testLambda-role-tdismxmm"
   create_instance_profile = true
-  use_name_prefix = false
-  description = ""
+  use_name_prefix         = false
+  description             = ""
 
   trust_policy_permissions = {
     TrustRoleAndServiceToAssume = {

@@ -15,10 +15,10 @@ module "dev-network" {
     aws = aws.use1
   }
 
-  azs = ["us-east-1a", "us-east-1b"]
-  cidr = "10.0.0.0/16"
-  enable_nat_gateway = true
-  name = "chymdy-dev"
+  azs                     = ["us-east-1a", "us-east-1b"]
+  cidr                    = "10.0.0.0/16"
+  enable_nat_gateway      = true
+  name                    = "chymdy-dev"
   map_public_ip_on_launch = true
   vpc_tags = {
     Name = "chymdy-dev-vpc"
@@ -28,7 +28,7 @@ module "dev-network" {
   }
 
   one_nat_gateway_per_az = true
-  private_subnet_names = ["chymdy-dev-subnet-private1-us-east-1a", "chymdy-dev-subnet-private2-us-east-1b"]
+  private_subnet_names   = ["chymdy-dev-subnet-private1-us-east-1a", "chymdy-dev-subnet-private2-us-east-1b"]
   private_subnets = [
     "10.0.50.0/24",
     "10.0.55.0/24"
@@ -47,6 +47,6 @@ module "dev-network" {
 
 
   manage_default_security_group = false
-  default_security_group_name = "default"
+  default_security_group_name   = "default"
 }
 

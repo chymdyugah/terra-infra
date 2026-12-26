@@ -14,10 +14,10 @@
 # }
 
 module "ecr_app_be" {
-  source           = "../../modules/ecr"
-  providers        = {
+  source = "../../modules/ecr"
+  providers = {
     aws = aws.use1
   }
-  
-  repository_name  = "app-be"
+
+  repository_name = "app-be"
 }

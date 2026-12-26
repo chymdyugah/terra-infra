@@ -5,7 +5,7 @@ module "ec2-status-check-topic" {
   providers = {
     aws = aws.use1
   }
-  
-  name = "ec2-status-check-topic"
+
+  name                = "ec2-status-check-topic"
   https_endpoint_list = ["https://n8n.chymdy.co/webhook/ec2-status-checks"]
 }

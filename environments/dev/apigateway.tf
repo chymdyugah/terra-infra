@@ -5,20 +5,20 @@ module "chymdy-apigw" {
     aws = aws.use1
   }
 
-  name          = "service-gateway"
-  protocol_type = "HTTP"
-  domain_name = "dev-api.chymdy.co"
+  name               = "service-gateway"
+  protocol_type      = "HTTP"
+  domain_name        = "dev-api.chymdy.co"
   create_domain_name = false
 
   routes = {
     "ANY /actuator/health" : {
       "integration" : {
-        "uri"                    : module.be_alb.arn,
-        "type"                   : "HTTP_PROXY",
-        "method"                 : "ANY",
-        "connection_type"        : "VPC_LINK",
-        "vpc_link_key"           : "testVpclink",
-        "request_parameters"     : {
+        "uri" : module.be_alb.arn,
+        "type" : "HTTP_PROXY",
+        "method" : "ANY",
+        "connection_type" : "VPC_LINK",
+        "vpc_link_key" : "testVpclink",
+        "request_parameters" : {
           "overwrite:header.sourceIp" : "$context.identity.sourceIp"
         }
       }
@@ -35,9 +35,9 @@ module "chymdy-apigw" {
   stage_access_log_settings = {
     create_log_group = true
     # destination_arn = "arn:aws:logs:us-east-1:${local.account_id}:log-group:api-gateway"
-    log_group_name   = "api-gateway"
+    log_group_name              = "api-gateway"
     log_group_retention_in_days = 7
-    format           = jsonencode({
+    format = jsonencode({
       httpMethod     = "$context.httpMethod"
       ip             = "$context.identity.sourceIp"
       protocol       = "$context.protocol"

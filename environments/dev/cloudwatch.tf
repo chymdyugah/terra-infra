@@ -16,16 +16,16 @@ module "cloudwatch_metric-alarm" {
     aws = aws.use1
   }
 
-  alarm_name = "signoz-dev-disk-over-90-percent"
+  alarm_name          = "signoz-dev-disk-over-90-percent"
   comparison_operator = "GreaterThanThreshold"
-  evaluation_periods = 2
-  metric_name = "disk_used_percent"
-  threshold = 90
-  statistic = "Maximum"
-  namespace = "CWAgent"
-  period = 300
+  evaluation_periods  = 2
+  metric_name         = "disk_used_percent"
+  threshold           = 90
+  statistic           = "Maximum"
+  namespace           = "CWAgent"
+  period              = 300
   datapoints_to_alarm = 2
-  treat_missing_data = "notBreaching"
+  treat_missing_data  = "notBreaching"
 
   dimensions = {
     InstanceId = module.ubuntu-ec2.id
@@ -44,17 +44,17 @@ module "ec2-status-check-alarm" {
     aws = aws.use1
   }
 
-  alarm_name = "ec2-status-check"
+  alarm_name          = "ec2-status-check"
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  evaluation_periods = 2
-  threshold = 1
+  evaluation_periods  = 2
+  threshold           = 1
   metric_query = [
     {
-      id = "q1"
-      expression = <<EOF
+      id          = "q1"
+      expression  = <<EOF
       SELECT MAX(StatusCheckFailed) FROM SCHEMA("AWS/EC2", InstanceId) GROUP BY InstanceId ORDER BY MAX() DESC
       EOF
-      period = 60
+      period      = 60
       return_data = true
     }
   ]
@@ -71,17 +71,17 @@ module "ec2-memory-check-alarm" {
     aws = aws.use1
   }
 
-  alarm_name = "ec2-memory-check"
+  alarm_name          = "ec2-memory-check"
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  evaluation_periods = 2
-  threshold = 85
+  evaluation_periods  = 2
+  threshold           = 85
   metric_query = [
     {
-      id = "q1"
-      expression = <<EOF
+      id          = "q1"
+      expression  = <<EOF
       SELECT AVG(mem_used_percent) FROM SCHEMA(CWAgent, InstanceId) GROUP BY InstanceId ORDER BY AVG() DESC
       EOF
-      period = 60
+      period      = 60
       return_data = true
     }
   ]
@@ -98,17 +98,17 @@ module "ec2-storage-check-alarm" {
     aws = aws.use1
   }
 
-  alarm_name = "ec2-storage-check"
+  alarm_name          = "ec2-storage-check"
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  evaluation_periods = 2
-  threshold = 90
+  evaluation_periods  = 2
+  threshold           = 90
   metric_query = [
     {
-      id = "q1"
-      expression = <<EOF
+      id          = "q1"
+      expression  = <<EOF
       SELECT AVG(disk_used_percent) FROM SCHEMA(CWAgent, InstanceId) GROUP BY InstanceId ORDER BY AVG() DESC
       EOF
-      period = 60
+      period      = 60
       return_data = true
     }
   ]

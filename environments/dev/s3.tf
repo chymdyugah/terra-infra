@@ -5,8 +5,8 @@ module "aws-cloudtrail-logs-851725227454-ff863634-s3" {
     aws = aws.use1
   }
 
-  attach_policy = true
-  bucket = "aws-cloudtrail-logs-${local.account_id}-ff863634"
+  attach_policy                          = true
+  bucket                                 = "aws-cloudtrail-logs-${local.account_id}-ff863634"
   transition_default_minimum_object_size = "varies_by_storage_class"
 
   server_side_encryption_configuration = {
@@ -24,7 +24,7 @@ module "aws-cloudtrail-logs-851725227454-ff863634-s3" {
 
   lifecycle_rule = [
     {
-      id     = "Delete after one year"
+      id      = "Delete after one year"
       enabled = true
 
       expiration = {
